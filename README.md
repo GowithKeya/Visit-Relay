@@ -1,18 +1,16 @@
 # Visit Relay
-A working local, multi-business customer engagement MVP for local businesses (gym, café, salon/barbershop, yoga/dance studio, coaching centre, spa, pet grooming, restaurant, and small clinic administration). No mock data or fake send statuses are inserted into the live database.
+A web-based, multi-business customer engagement application for gyms, cafés, salons/barbershops, yoga/dance studios, coaching centres, spas, pet grooming, restaurants and small clinic administration.
 
-## Official builds, source, and live presentation
+## Website and source
 
-Visit Relay is a **working local customer-engagement application**, with real business signup, persistent records, CRUD, attendance, appointments, loyalty, local FAQ chatbot and reminder queues. The local working editions are separate from the public synthetic demo. The hosted production service and real WhatsApp integration are not yet launched.
+Visit Relay is a **browser-based customer-engagement application** with real business signup, persistent records, attendance, appointments, loyalty, local FAQ chatbot and reminder queues. No native app installation is required. The public synthetic presentation is separate from the working local web application.
 
-| Edition | Verified availability |
+| Resource | Availability |
 | --- | --- |
-| Windows Local Edition v0.1.1 | [Download portable Windows x64 EXE](https://github.com/GowithKeya/Visit-Relay/releases/download/v0.1.1-local/Visit-Relay-v0.1.1-local-Windows-x64.exe) · [Release notes, README, SHA-256 and notices](https://github.com/GowithKeya/Visit-Relay/releases/tag/v0.1.1-local). Working signup and local SQLite data; improved logo placement and icon; tested first launch, persistence, authorization and outbound restrictions. Unsigned prerelease; real messaging is disabled. |
-| Windows v0.1.0 | [Previous preserved release](https://github.com/GowithKeya/Visit-Relay/releases/tag/v0.1.0-local) |
-| Local Python source | This main branch is the functional SQLite application; follow Run below. Windows bundling source: [release/windows-local-preview](https://github.com/GowithKeya/Visit-Relay/tree/release/windows-local-preview). |
-| Android Local Edition | [Android source branch](https://github.com/GowithKeya/Visit-Relay/tree/release/android-local-preview). Signed APK build produced locally; physical-device/emulator runtime verification is still pending. No public Android APK release is claimed yet. |
-| Hosted presentation demo | [Open Visit Relay online](https://visit-relay-preview-20270101.onrender.com/) · [Render demo source and setup](https://github.com/GowithKeya/Visit-Relay/tree/render-demo). All nine fictional demo accounts and PostgreSQL connectivity verified; read-only, signup and outbound messages disabled. Free Render web service may sleep; free database expires after 30 days. Not production or guaranteed always-on hosting. |
-| Production hosting readiness | [Hosted-readiness branch](https://github.com/GowithKeya/Visit-Relay/tree/hosted-readiness). Tested PostgreSQL-backed architecture; actual commercial hosting, managed production database, secure operations, onboarding/recovery, consent, backups, compliance and WhatsApp delivery prerequisites still must be configured and reviewed before production launch. |
+| [Open Visit Relay](https://visit-relay-preview-20270101.onrender.com/) | Live hosted presentation with nine fictional demo accounts. Read-only; signup and outbound messaging disabled. Free hosting may sleep and the free database expires after 30 days. |
+| Web application source | This main branch contains the functional Python/SQLite web application. Follow Run below to start it in your browser. |
+| [Hosted-readiness branch](https://github.com/GowithKeya/Visit-Relay/tree/hosted-readiness) | Tested PostgreSQL-backed architecture. Managed production hosting, database, secure onboarding/recovery, consent, backups and WhatsApp prerequisites must be configured before production launch. |
+| [Render deployment source](https://github.com/GowithKeya/Visit-Relay/tree/render-demo) | Configuration for the current hosted presentation. |
 
 **Live presentation:** https://visit-relay-preview-20270101.onrender.com/
 
@@ -30,7 +28,7 @@ Visit Relay is a **working local customer-engagement application**, with real bu
 | Restaurant | `restaurant@visitrelay.invalid` |
 | Clinic (administration only) | `clinic@visitrelay.invalid` |
 
-The public demo contains 340 fictional customers (100 gym, 30 for each remaining industry), with synthetic attendance, bookings or loyalty history; there are no actual customer records or live message credentials. These intentionally public demo credentials must never be reused for a real account. The hosted demo is read-only; to create and manage your own local business workspace, use a local edition instead. The local Windows app has its own private SQLite database, initially empty.
+The public demo contains 340 fictional customers (100 gym, 30 for each remaining industry), with synthetic attendance, bookings or loyalty history; there are no actual customer records or live message credentials. These intentionally public demo credentials must never be reused for a real account. The hosted demo is read-only; to create and manage your own business workspace, run the web application locally using the instructions below.
 
 ## Run
 Requires Python 3.10+ (tested with Python 3.14); no external packages needed.
@@ -88,3 +86,4 @@ Clinic appointments use a fixed generic label, and the clinic assistant does not
 Test-only demo: http://127.0.0.1:8076 (separate VisitRelay-Demo folder and database; not part of production). Gym login: demo@visitrelay.invalid / VisitRelay-Demo-2027! These credentials are intentionally public test-only credentials, never use them for real business accounts. The main app on port 8075 uses a separate database and cookie. The demo contains no real customer records, provider credentials or delivery status claims.
 
 Create a fresh synthetic demo with `python -B demo/make_demo.py`. See [demo instructions](demo/DEMO-README.md) for all nine test-only account emails, data generation, and launch details. The generator copies source only, never a real business database.
+
