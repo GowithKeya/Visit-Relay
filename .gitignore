@@ -1,0 +1,21 @@
+data/
+__pycache__/
+*.log
+.env
+
+# Never commit local business data, secrets, or logs
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.log
+__pycache__/
+*.pyc
