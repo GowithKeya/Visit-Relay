@@ -57,3 +57,13 @@ Clinic appointments use a fixed generic label, and the clinic assistant does not
 Test-only demo: http://127.0.0.1:8076 (separate VisitRelay-Demo folder and database; not part of production). Gym login: demo@visitrelay.invalid / VisitRelay-Demo-2027! These credentials are intentionally public test-only credentials, never use them for real business accounts. The main app on port 8075 uses a separate database and cookie. The demo contains no real customer records, provider credentials or delivery status claims.
 
 Create a fresh synthetic demo with `python -B demo/make_demo.py`. See [demo instructions](demo/DEMO-README.md) for all nine test-only account emails, data generation, and launch details. The generator copies source only, never a real business database.
+
+## Windows preview package
+This release branch adds a reproducible Windows x64 one-file packaging launcher. The normal localhost source app on main remains unchanged. To build on Windows (Python 3.14.3 x64):
+```powershell
+python -m pip install -r requirements-windows-build.txt
+python -m playwright install chromium
+powershell -File .\build-windows.ps1
+```
+The build script regenerates the approved logo assets, bundles Python, runs isolated synthetic HTTP and headless browser tests against the actual executable, then prints a SHA256 checksum file. The Windows executable stores its separate SQLite database in %LOCALAPPDATA%\VisitRelay. It binds 127.0.0.1 only, picks a free port, launches the default browser, and prevents simultaneous use of the same workspace. Outbound delivery is disabled, no demo database is included, and each first run starts empty. See README-Windows.txt for ordinary user instructions. Distribution is a local preview, not a hosted production deployment.
+

@@ -19,3 +19,9 @@ __pycache__/
 *.log
 __pycache__/
 *.pyc
+
+# Windows preview build outputs (never commit executables or generated assets)
+dist/
+work/
+desktop_assets/
+*.spec
