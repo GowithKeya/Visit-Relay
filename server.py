@@ -755,10 +755,11 @@ class Handler(BaseHTTPRequestHandler):
         path=urlparse(self.path).path
         if path=='/health': return self.send(200,{'status':'ok'})
         if path=='/api/types': return self.send(200,{'types':public_types()})
-        if path in ('/','/app.js','/styles.css'):
-            file=ROOT/'web'/({'/':'index.html','/app.js':'app.js','/styles.css':'styles.css'}[path])
+        if path in ('/','/app.js','/styles.css','/Visit-Relay-Logo.png'):
+            file=ROOT/'web'/({'/':'index.html','/app.js':'app.js','/styles.css':'styles.css','/Visit-Relay-Logo.png':'Visit-Relay-Logo.png'}[path])
             data=file.read_bytes();self.send_response(200)
-            self.send_header('Content-Type',{'/':'text/html','/app.js':'application/javascript','/styles.css':'text/css'}[path]+'; charset=utf-8')
+            mime={'/':'text/html','/app.js':'application/javascript','/styles.css':'text/css','/Visit-Relay-Logo.png':'image/png'}[path]
+            self.send_header('Content-Type',mime+('; charset=utf-8' if mime!='image/png' else ''))
             self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
             self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.send_header('X-Frame-Options','DENY');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
         try:

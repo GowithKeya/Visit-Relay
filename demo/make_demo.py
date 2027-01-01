@@ -7,10 +7,10 @@ dst=args.parse_args().destination.resolve()
 if dst.name!='VisitRelay-Demo':raise SystemExit('Destination folder must be named VisitRelay-Demo.')
 if dst.exists():raise SystemExit('Destination already exists; refusing to overwrite it.')
 if src==dst or src in dst.parents:raise SystemExit('Choose a separate sibling or other demo location, not inside application source.')
-files=['server.py','web/index.html','web/app.js','web/styles.css']
+files=['server.py','web/index.html','web/app.js','web/styles.css','web/Visit-Relay-Logo.png']
 data={f:(src/f).read_bytes() for f in files}
 assert all(hashlib.sha256((src/f).read_bytes()).digest()==hashlib.sha256(data[f]).digest() for f in files),'Source changed during snapshot; retry later.'
-script=data['server.py'].decode('utf-8-sig')
+script=data['server.py'].decode('utf-8-sig').replace('\r\n','\n')
 def change(a,b):
     global script
     if script.count(a)!=1:raise RuntimeError('Unexpected server source: '+a[:100])
@@ -27,7 +27,7 @@ change("                if path in ('/api/signup','/api/login'):","             
 change("if path=='/health': return self.send(200,{'status':'ok'})","if path=='/health': return self.send(200,{'status':'ok','mode':'synthetic-demo','outbound_disabled':True})")
 change("p.add_argument('--port',type=int,default=8075)","p.add_argument('--port',type=int,default=8076)")
 ast.parse(script)
-js=data['web/app.js'].decode('utf-8-sig')
+js=data['web/app.js'].decode('utf-8-sig').replace('\r\n','\n')
 a=js.index("if(a==='whatsapp'){")
 b=js.index("\nb.disabled=true;",a)
 js=js[:a]+"if(a==='whatsapp'){toast('External delivery disabled in this synthetic demo.',true);return}"+js[b:]
@@ -41,7 +41,7 @@ js=js.replace("WhatsApp Cloud API configured. Send only after checking the recip
 js=js.replace("Database is stored locally. WhatsApp Cloud API: ","Synthetic data is isolated locally. WhatsApp Cloud API: ")
 js=js.replace("No background API delivery. See README for approved template configuration.","Outbound delivery is permanently disabled in this demo.")
 assert 'https://wa.me/' not in js
-html=data['web/index.html'].decode('utf-8-sig')
+html=data['web/index.html'].decode('utf-8-sig').replace('\r\n','\n')
 html=html.replace('Visit Relay · Customer engagement','Visit Relay • Synthetic business demos').replace('WELCOME TO VISIT RELAY','VISIT RELAY / SYNTHETIC DEMO')
 html=html.replace('<i>Le</i><span>local<span class="lime">engage.</span></span>','<i>VR</i><span>visit<span class="lime">relay.</span></span>')
 html=html.replace('LOCALENGAGE / CUSTOMER OPERATIONS','VISIT RELAY / SYNTHETIC DEMO')
@@ -58,8 +58,9 @@ js+="\n// Demo-only login convenience: never applies to a real business account.
 html=html.replace('YOUR DATA STAYS YOURS','SYNTHETIC DATA ONLY')
 dst.mkdir(parents=True)
 (dst/'web').mkdir()
-for f,body in [('server.py',script),('web/app.js',js),('web/index.html',html),('web/styles.css',data['web/styles.css'].decode('utf-8-sig'))]:
-    (dst/f).write_text(body,encoding='utf-8')
+for f,body in [('server.py',script),('web/app.js',js),('web/index.html',html),('web/styles.css',data['web/styles.css'].decode('utf-8-sig').replace('\r\n','\n'))]:
+    (dst/f).write_text(body,encoding='utf-8',newline='\n')
+(dst/'web'/'Visit-Relay-Logo.png').write_bytes(data['web/Visit-Relay-Logo.png'])
 for name in ('seed_demo.py','seed_more_demo.py','Start-VisitRelay-Demo.cmd','DEMO-README.md'):
     shutil.copyfile(src/'demo'/name,dst/name)
 (dst/'.gitignore').write_text('data/\n__pycache__/\n*.log\n.env\n',encoding='utf-8')
