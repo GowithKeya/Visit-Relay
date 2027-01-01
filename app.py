@@ -152,3 +152,10 @@ def preview_ping():
     if not trusted(): return error(403,'Invalid origin.')
     if postgres_store.deployment_mode()!='demo': return error(404,'Not found.')
     return Response(status=204)
+
+@app.get('/health/live')
+def health_live():
+    # Public liveness for the isolated demo; no DB, session or job execution.
+    if not trusted(): return error(403,'Invalid origin.')
+    if postgres_store.deployment_mode()!='demo': return error(404,'Not found.')
+    return {'status':'alive'}
