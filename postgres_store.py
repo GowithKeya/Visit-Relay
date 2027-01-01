@@ -27,6 +27,11 @@ class Cursor:
     def fetchall(self): return [Record(x) for x in self.cur.fetchall()]
     def __iter__(self): return (Record(x) for x in self.cur)
 
+def deployment_mode():
+    mode=os.environ.get('VISITRELAY_MODE','production')
+    if mode not in ('production','demo'): raise RuntimeError('Invalid deployment mode.')
+    return mode
+
 def open_db():
     url=os.environ.get('DATABASE_URL','').strip()
     if not url: raise RuntimeError('DATABASE_URL required; hosted database not configured.')
@@ -56,6 +61,8 @@ class DB:
             self.conn.execute("SET LOCAL lock_timeout = '8s'")
             self.conn.execute("SET LOCAL statement_timeout = '15s'")
             self.conn.execute('SELECT pg_advisory_xact_lock(%s)',(LOCK,))
+            m=self.conn.execute('SELECT mode FROM deployment_mode WHERE id=1').fetchone()
+            if not m or m['mode']!=deployment_mode(): raise RuntimeError('Database deployment mode mismatch.')
     def execute(self, sql, args=()):
         if sql.strip().upper()=='BEGIN IMMEDIATE':
             self.begin()
@@ -103,6 +110,9 @@ def migrate():
             conn.execute('REVOKE ALL ON SCHEMA visitrelay FROM PUBLIC')
             conn.execute('SET LOCAL search_path = visitrelay, pg_catalog')
             conn.execute((ROOT/'postgres_schema.sql').read_text(),prepare=False)
+            conn.execute('INSERT INTO deployment_mode(id,mode) VALUES(1,%s) ON CONFLICT DO NOTHING',(deployment_mode(),))
+            m=conn.execute('SELECT mode FROM deployment_mode WHERE id=1').fetchone()
+            if not m or m['mode']!=deployment_mode(): raise RuntimeError('Refusing to switch production/demo database mode.')
             conn.execute('COMMIT')
         except Exception:
             conn.execute('ROLLBACK')

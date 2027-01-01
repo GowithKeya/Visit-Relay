@@ -31,7 +31,7 @@ js=data['web/app.js'].decode('utf-8-sig').replace('\r\n','\n')
 a=js.index("if(a==='whatsapp'){")
 b=js.index("\nb.disabled=true;",a)
 js=js[:a]+"if(a==='whatsapp'){toast('External delivery disabled in this synthetic demo.',true);return}"+js[b:]
-a=js.index("(m.consent?'<button",js.index('function outbox()'))
+a=js.index("(m.consent&&!data.hosted?'<button",js.index('function outbox()'))
 b=js.index("+'<button data-id=",a)
 js=js[:a]+"''"+js[b:]
 # Remove any direct delivery handler names from delegated action list; server also rejects them.

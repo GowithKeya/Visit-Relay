@@ -25,7 +25,12 @@ class Hosted(unittest.TestCase):
         self.assertEqual(r.status_code,status,r.json)
         return r.json
     def test_real_postgres_full_flow(self):
-        self.assertEqual(app.app.test_client().get('/api/dashboard',base_url=O).status_code,401)
+        anon=app.app.test_client()
+        self.assertEqual(anon.get('/api/dashboard',base_url=O).status_code,401)
+        self.assertEqual(anon.get('/health',base_url=O).json,{'status':'ok','storage':'postgresql','outbound':'disabled'})
+        self.assertEqual(anon.get('/Visit-Relay-Logo.png',base_url=O).status_code,200)
+        self.assertIn('Hosted PostgreSQL workspace',anon.get('/',base_url=O).get_data(as_text=True))
+        postgres_store.migrate() # same-mode migration is safe to re-run
         c,csrf,bid=self.signup('gym@example.invalid','gym')
         other,othercsrf,obid=self.signup('cafe@example.invalid','cafe')
         salon,scsrf,sbid=self.signup('salon@example.invalid','salon')

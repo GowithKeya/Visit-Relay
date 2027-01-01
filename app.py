@@ -12,6 +12,15 @@ import server
 
 app=Flask(__name__,static_folder=None)
 app.config['MAX_CONTENT_LENGTH']=server.MAX_LOGO_BODY
+
+@app.after_request
+def security_headers(response):
+    response.headers['Cache-Control']='no-store'
+    response.headers['Strict-Transport-Security']='max-age=31536000'
+    response.headers['X-Content-Type-Options']='nosniff'
+    response.headers['X-Frame-Options']='DENY'
+    response.headers['Referrer-Policy']='no-referrer'
+    return response
 server.connect=postgres_store.connect
 # Never use existing local single-tenant provider config in public hosting.
 server.provider_ready=lambda business:False
@@ -49,8 +58,9 @@ class HostedHandler(server.Handler):
         except ValueError: ip='unknown' # fail closed shared bucket
         self.client_address=(ip,0)
     def trusted(self): return trusted()
+    def demo_mode(self): return postgres_store.deployment_mode()=='demo'
     def signup_enabled(self):
-        return os.environ.get('VISITRELAY_SIGNUP_ENABLED')=='1'
+        return postgres_store.deployment_mode()=='production' and os.environ.get('VISITRELAY_SIGNUP_ENABLED')=='1'
     def reserve_rate(self,c,limits):
         secret=os.environ.get('VISITRELAY_RATE_SECRET','')
         if len(secret)<32: return False
@@ -77,11 +87,33 @@ def dispatch(path):
         return error(403,'Same-origin POST required.')
     handler=HostedHandler()
     if request.method=='POST':
+        if postgres_store.deployment_mode()=='demo' and path not in ('api/login','api/logout','api/signup'):
+            return error(403,'Synthetic demo is read-only; no personal data or messages may be added.')
         if request.content_length!=len(handler.rfile.getbuffer()): return error(400,'Invalid content length.')
         handler.do_POST()
     else:
         handler.do_GET()
-    return handler.response()
+    response=handler.response()
+    if path=='' and response.status_code==200:
+        html=response.get_data(as_text=True)
+        demo=postgres_store.deployment_mode()=='demo'
+        html=html.replace('Stored on this computer','Hosted PostgreSQL workspace').replace('Local database online','Hosted database online').replace('Local workspace</span>','Hosted workspace</span>')
+        notice=('SYNTHETIC DEMO: read-only fictional profiles. Never enter real customer information.' if demo else 'Hosted staging workspace. Outbound messaging is disabled.')
+        html=html.replace('Local workspace. No information is sent to a cloud service unless you explicitly configure and use one.',notice)
+        if demo:
+            html=html.replace('WELCOME TO VISIT RELAY','SYNTHETIC DEMO').replace('CUSTOMER EXPERIENCE</span>','SYNTHETIC DEMO · READ ONLY</span>')
+        if demo or os.environ.get('VISITRELAY_SIGNUP_ENABLED')!='1':
+            html=html.replace('id="auth-toggle" class="text-button"','id="auth-toggle" class="text-button" hidden')
+        response.set_data(html)
+    return response
+
+@app.get('/health')
+def health():
+    if not trusted(): return error(403,'Invalid origin.')
+    try:
+        with postgres_store.connect() as c: c.execute('SELECT 1')
+    except Exception: return error(503,'Database not ready.')
+    return {'status':'ok','storage':'postgresql','outbound':'disabled'}
 
 @app.get('/api/cron')
 def cron():

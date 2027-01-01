@@ -61,3 +61,5 @@ CREATE INDEX IF NOT EXISTS rate_key_time ON rate_attempts(key,attempted);
 CREATE INDEX IF NOT EXISTS rate_time ON rate_attempts(attempted);
 CREATE TABLE IF NOT EXISTS scheduler_cursor(id INTEGER PRIMARY KEY CHECK(id=1), last_business INTEGER NOT NULL DEFAULT 0);
 INSERT INTO scheduler_cursor(id,last_business) VALUES(1,0) ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS deployment_mode (id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL CHECK(mode IN ('production','demo')));

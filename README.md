@@ -57,3 +57,6 @@ Clinic appointments use a fixed generic label, and the clinic assistant does not
 Test-only demo: http://127.0.0.1:8076 (separate VisitRelay-Demo folder and database; not part of production). Gym login: demo@visitrelay.invalid / VisitRelay-Demo-2027! These credentials are intentionally public test-only credentials, never use them for real business accounts. The main app on port 8075 uses a separate database and cookie. The demo contains no real customer records, provider credentials or delivery status claims.
 
 Create a fresh synthetic demo with `python -B demo/make_demo.py`. See [demo instructions](demo/DEMO-README.md) for all nine test-only account emails, data generation, and launch details. The generator copies source only, never a real business database.
+
+## Managed PostgreSQL / Vercel staging
+The `hosted-readiness` branch also includes a tested PostgreSQL-backed Flask entrypoint (`app.py`), an explicit schema initializer, protected scheduled reminders, and isolated read-only hosted demo seed script. Follow [HOSTED-LAUNCH.md](HOSTED-LAUNCH.md) after choosing approved hosting and a database subscription. The SQLite localhost workflow above is unchanged. Hosted deployment, customer-facing public signup and live WhatsApp sending are not claimed ready; see the launch gates.

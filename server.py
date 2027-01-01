@@ -791,7 +791,7 @@ class Handler(BaseHTTPRequestHandler):
                     outbox=rows(c,"SELECT o.*,c.name,c.phone,c.consent FROM outbox o JOIN customers c ON c.id=o.customer_id AND c.business_id=o.business_id WHERE o.business_id=? ORDER BY CASE WHEN o.state IN ('pending','sending','failed') THEN 0 ELSE 1 END, o.id DESC LIMIT 500",(bid,))
                     pending_count=c.execute("SELECT COUNT(*) FROM outbox WHERE business_id=? AND state='pending'",(bid,)).fetchone()[0]
                     chats=[] if b['kind']=='clinic' else rows(c,'SELECT input,reply,created FROM chats WHERE business_id=? ORDER BY id DESC LIMIT 25',(bid,))
-                    return self.send(200,{'business':public_business(b,c),'customers':customers,'attendance':attendance,'attendance_day':attendance_day,'appointments':appointments,'outbox':outbox,'pending_count':pending_count,'chats':chats,'today':today().isoformat(),'provider_ready':provider_ready(b),'hosted':self.HOSTED,'csrf':csrf})
+                    return self.send(200,{'business':public_business(b,c),'customers':customers,'attendance':attendance,'attendance_day':attendance_day,'appointments':appointments,'outbox':outbox,'pending_count':pending_count,'chats':chats,'today':today().isoformat(),'provider_ready':provider_ready(b),'hosted':self.HOSTED,'demo':self.HOSTED and self.demo_mode(),'csrf':csrf})
             return self.send(404,{'error':'Not found.'})
         except (ValueError,TypeError) as e: self.send(400,{'error':str(e)})
         except Exception:
