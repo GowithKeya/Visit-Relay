@@ -1,4 +1,4 @@
-"""Visit Relay local Windows preview launcher. No bundled customer records."""
+"""Visit Relay Windows Local Edition launcher. No bundled customer records."""
 import argparse
 import contextlib
 from pathlib import Path
@@ -11,12 +11,12 @@ import webbrowser
 from urllib.parse import urlparse
 import server
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 COOKIE = "visitrelay_desktop_session"
 # Packaged preview is intentionally offline/local. Do not inherit provider configuration.
 server.provider_ready = lambda business: False
 def reject_provider(*args, **kwargs):
-    raise server.ProviderRejected("Outbound delivery is disabled in this local preview.")
+    raise server.ProviderRejected("Outbound delivery is disabled in this Windows Local Edition.")
 server.provider_send = reject_provider
 
 class DesktopHandler(server.Handler):
@@ -32,7 +32,7 @@ class DesktopHandler(server.Handler):
     def input(self, max_bytes=server.MAX_BODY):
         obj = super().input(max_bytes)
         if urlparse(self.path).path == "/api/outbox" and obj.get("action") != "cancel":
-            raise ValueError("Outbound delivery is disabled in this local preview.")
+            raise ValueError("Outbound delivery is disabled in this Windows Local Edition.")
         return obj
 
 @contextlib.contextmanager
@@ -51,8 +51,8 @@ def workspace_lock(folder):
             msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
 
 def main():
-    parser=argparse.ArgumentParser(description="Visit Relay local Windows preview")
-    parser.add_argument("--version",action="version",version=f"Visit Relay {VERSION} (local preview)")
+    parser=argparse.ArgumentParser(description="Visit Relay Windows Local Edition")
+    parser.add_argument("--version",action="version",version=f"Visit Relay {VERSION} (Windows Local Edition)")
     parser.add_argument("--no-browser",action="store_true",help="Keep browser closed; print local address")
     parser.add_argument("--data-dir",type=Path,help="Alternate local workspace directory (optional)")
     parser.add_argument("--port",type=int,default=0,help="Local loopback port; default finds a free port")
@@ -71,7 +71,7 @@ def main():
                 server.setup(recover=True)
                 threading.Thread(target=server.schedule_loop,daemon=True).start()
                 url=f"http://127.0.0.1:{http.server_port}"
-                print(f"Visit Relay {VERSION} local preview ready: {url}",flush=True)
+                print(f"Visit Relay {VERSION} Windows Local Edition ready: {url}",flush=True)
                 print(f"Your workspace: {data}",flush=True)
                 print("This window runs Visit Relay. Press Ctrl+C or close it to stop.",flush=True)
                 print("Reminder previews are local; outbound messaging is disabled.",flush=True)

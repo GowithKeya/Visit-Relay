@@ -17,9 +17,9 @@ from urllib.request import build_opener, Request, ProxyHandler, HTTPCookieProces
 from urllib.error import HTTPError
 
 base=Path(__file__).resolve().parent
-exe=base/"dist"/"Visit-Relay-v0.1.0-local-Windows-x64.exe"
+exe=base/"dist"/"Visit-Relay-v0.1.1-local-Windows-x64.exe"
 assert exe.is_file()
-assert "Visit Relay 0.1.0 (local preview)" in subprocess.check_output([str(exe),"--version"],text=True,timeout=60)
+assert "Visit Relay 0.1.1 (Windows Local Edition)" in subprocess.check_output([str(exe),"--version"],text=True,timeout=60)
 @contextlib.contextmanager
 def running(env):
     proc=subprocess.Popen([str(exe),"--no-browser"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf-8",errors="replace",env=env,creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
@@ -31,7 +31,7 @@ def running(env):
         logs=[]
         while True:
             line=lines.get(timeout=60);logs.append(line)
-            if line.startswith("Visit Relay 0.1.0 local preview ready: "):
+            if line.startswith("Visit Relay 0.1.1 Windows Local Edition ready: "):
                 url=line.split(": ",1)[1]
                 break
         assert re.fullmatch(r"http://127\.0\.0\.1:[0-9]+",url)
@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory(prefix="visitrelay-exe-test-") as td:
         logo,_=req(c,url,"/Visit-Relay-Logo.png",raw=True)
         js,_=req(c,url,"/app.js",raw=True)
         css,_=req(c,url,"/styles.css",raw=True)
-        assert b"Local Windows preview" in html and logo[:8]==b"\x89PNG\r\n\x1a\n" and len(css)>1000 and b"outbound WhatsApp and manual sending are disabled" in js
+        assert b"Windows Local Edition" in html and logo[:8]==b"\x89PNG\r\n\x1a\n" and b"--mark-image:74px" in css and b"translate(-50%,-52.5%)" in css and len(css)>1000 and b"outbound WhatsApp and manual sending are disabled" in js
         req(c,url,"/api/dashboard",code=401)
         req(c,url,"/",code=403,headers={"Host":"example.invalid"})
         req(c,url,"/api/types",code=403,headers={"Origin":"https://example.invalid"})
@@ -117,7 +117,7 @@ with tempfile.TemporaryDirectory(prefix="visitrelay-exe-test-") as td:
             page.get_by_role("button",name="Customers",exact=False).click()
             expect(page.get_by_text("Fictional customer",exact=True)).to_be_visible()
             page.get_by_role("button",name="Automations",exact=False).click()
-            expect(page.get_by_text("Local preview: outbound WhatsApp and manual sending are disabled.",exact=False)).to_be_visible()
+            expect(page.get_by_text("Windows Local Edition: outbound WhatsApp and manual sending are disabled.",exact=False)).to_be_visible()
             assert page.get_by_role("button",name="Open WhatsApp",exact=False).count()==0
             assert page.get_by_role("button",name="Send by API",exact=False).count()==0
             page.set_viewport_size({"width":390,"height":844})
