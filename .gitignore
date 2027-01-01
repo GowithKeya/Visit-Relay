@@ -19,3 +19,16 @@ __pycache__/
 *.log
 __pycache__/
 *.pyc
+
+# Android local build outputs and device/private signing data
+android/.gradle/
+android/local.properties
+android/app/build/
+android/build/
+android/app/src/main/python/server.py
+android/app/src/main/assets/
+android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+*.apk
+*.aab
+*.jks
+*.keystore
