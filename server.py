@@ -558,7 +558,7 @@ def scan(c,b,at=None):
                     f'Hi {name}, your {business} {label} expires on {expiry:%d %b}. Contact us to renew.')
         if cfg['has_attendance']:
             expiry=date.fromisoformat(cust['expiry']) if cust['expiry'] else None
-            dates=[d-timedelta(days=1)] + ([d] if at.hour>=b['cutoff'] else [])
+            dates=[d-timedelta(days=1)] + ([] if getattr(c,'next_day_only',False) else [d] if at.hour>=b['cutoff'] else [])
             for dd in dates:
                 if dd<date.fromisoformat(cust['joined']) or (cust['consent_at'] and dd<date.fromisoformat(cust['consent_at'][:10])) or (expiry and dd>expiry): continue
                 if str(dd.weekday()) not in cust['schedule'].split(','): continue
@@ -707,6 +707,7 @@ def _rate_record(store, key, now_ts, window=RATE_WINDOW):
     if len(store)>MAX_RATE_KEYS: _prune_rate_store(store,now_ts,window)
 
 class Handler(BaseHTTPRequestHandler):
+    HOSTED=False
     server_version='LocalEngage/1'
     timeout=45
     def log_message(self,fmt,*args): print('%s %s'%(self.log_date_time_string(),fmt%args),flush=True)
@@ -715,7 +716,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status);self.send_header('Content-Type','application/json; charset=utf-8')
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.send_header('X-Frame-Options','DENY')
         self.send_header('Content-Length',str(len(data)))
-        if cookie: self.send_header('Set-Cookie',cookie)
+        if cookie: self.send_header('Set-Cookie',cookie+('; Secure' if self.HOSTED else ''))
         self.end_headers();self.wfile.write(data)
     def cookie(self):
         m=re.search(r'(?:^|;\s*)session=([0-9a-f]{64})(?:;|$)',self.headers.get('Cookie',''))
@@ -790,7 +791,7 @@ class Handler(BaseHTTPRequestHandler):
                     outbox=rows(c,"SELECT o.*,c.name,c.phone,c.consent FROM outbox o JOIN customers c ON c.id=o.customer_id AND c.business_id=o.business_id WHERE o.business_id=? ORDER BY CASE WHEN o.state IN ('pending','sending','failed') THEN 0 ELSE 1 END, o.id DESC LIMIT 500",(bid,))
                     pending_count=c.execute("SELECT COUNT(*) FROM outbox WHERE business_id=? AND state='pending'",(bid,)).fetchone()[0]
                     chats=[] if b['kind']=='clinic' else rows(c,'SELECT input,reply,created FROM chats WHERE business_id=? ORDER BY id DESC LIMIT 25',(bid,))
-                    return self.send(200,{'business':public_business(b,c),'customers':customers,'attendance':attendance,'attendance_day':attendance_day,'appointments':appointments,'outbox':outbox,'pending_count':pending_count,'chats':chats,'today':today().isoformat(),'provider_ready':provider_ready(b),'csrf':csrf})
+                    return self.send(200,{'business':public_business(b,c),'customers':customers,'attendance':attendance,'attendance_day':attendance_day,'appointments':appointments,'outbox':outbox,'pending_count':pending_count,'chats':chats,'today':today().isoformat(),'provider_ready':provider_ready(b),'hosted':self.HOSTED,'csrf':csrf})
             return self.send(404,{'error':'Not found.'})
         except (ValueError,TypeError) as e: self.send(400,{'error':str(e)})
         except Exception:
@@ -808,10 +809,15 @@ class Handler(BaseHTTPRequestHandler):
                     if not isinstance(password,str) or not 1<=len(password)<=200: raise ValueError('Enter a valid password.')
                     if path=='/api/signup':
                         ip=self.client_address[0];tc=time.time()
-                        with RATE_LOCK:
-                            if _rate_limited(SIGNUP_ATTEMPTS,ip,MAX_SIGNUP_PER_IP,tc):
+                        if self.HOSTED:
+                            if not self.signup_enabled(): return self.send(403,{'error':'Registration is not open yet.'})
+                            if not self.reserve_rate(c,[('signup-ip',ip,MAX_SIGNUP_PER_IP)]):
                                 return self.send(429,{'error':'Too many signup attempts. Try in five minutes.'})
-                            _rate_record(SIGNUP_ATTEMPTS,ip,tc)
+                        else:
+                            with RATE_LOCK:
+                                if _rate_limited(SIGNUP_ATTEMPTS,ip,MAX_SIGNUP_PER_IP,tc):
+                                    return self.send(429,{'error':'Too many signup attempts. Try in five minutes.'})
+                                _rate_record(SIGNUP_ATTEMPTS,ip,tc)
                         if sum(not ch.isspace() for ch in password)<10: raise ValueError('Password needs at least 10 non-whitespace characters.')
                         name=string(x.get('name',''),'Business name',120)
                         kind=x.get('kind')
@@ -826,22 +832,27 @@ class Handler(BaseHTTPRequestHandler):
                         b=row(c,'SELECT * FROM businesses WHERE id=?',(bid,))
                     else:
                         ip=self.client_address[0];acct_key=(ip,email);tc=time.time()
-                        with RATE_LOCK:
-                            if _rate_limited(LOGIN_ATTEMPTS,acct_key,MAX_LOGIN_PER_ACCOUNT,tc) or _rate_limited(LOGIN_IP_ATTEMPTS,ip,MAX_LOGIN_PER_IP,tc):
+                        if self.HOSTED:
+                            if not self.reserve_rate(c,[('login-email',email,MAX_LOGIN_PER_ACCOUNT),('login-ip',ip,MAX_LOGIN_PER_IP)]):
                                 return self.send(429,{'error':'Too many attempts. Try in five minutes.'})
-                            # Reserve both rate slots before expensive PBKDF2 so concurrent requests cannot bypass the cap.
-                            _rate_record(LOGIN_ATTEMPTS,acct_key,tc)
-                            _rate_record(LOGIN_IP_ATTEMPTS,ip,tc)
+                        else:
+                            with RATE_LOCK:
+                                if _rate_limited(LOGIN_ATTEMPTS,acct_key,MAX_LOGIN_PER_ACCOUNT,tc) or _rate_limited(LOGIN_IP_ATTEMPTS,ip,MAX_LOGIN_PER_IP,tc):
+                                    return self.send(429,{'error':'Too many attempts. Try in five minutes.'})
+                                # Reserve both rate slots before expensive PBKDF2.
+                                _rate_record(LOGIN_ATTEMPTS,acct_key,tc)
+                                _rate_record(LOGIN_IP_ATTEMPTS,ip,tc)
                         b=row(c,'SELECT * FROM businesses WHERE email=?',(email,))
                         expected=b['password'] if b else secrets.token_hex(32)
                         if not hmac.compare_digest(digest(password,b['salt'] if b else '0'*32),expected):
                             return self.send(401,{'error':'Incorrect email or password.'})
-                        with RATE_LOCK:
-                            # Release only this successful attempt; do not erase concurrent failures.
-                            for store,key in ((LOGIN_ATTEMPTS,acct_key),(LOGIN_IP_ATTEMPTS,ip)):
-                                values=store.get(key,[])
-                                if tc in values: values.remove(tc)
-                                if not values: store.pop(key,None)
+                        if not self.HOSTED:
+                            with RATE_LOCK:
+                                # Release only this successful attempt; do not erase concurrent failures.
+                                for store,key in ((LOGIN_ATTEMPTS,acct_key),(LOGIN_IP_ATTEMPTS,ip)):
+                                    values=store.get(key,[])
+                                    if tc in values: values.remove(tc)
+                                    if not values: store.pop(key,None)
                     cookie,csrf=self.new_session(c,b);c.commit();return self.send(200,{'business':public_business(b,c),'csrf':csrf},cookie)
                 b,csrf=self.session_user(c)
                 if not b: return self.send(401,{'error':'Sign in first.'})
@@ -988,6 +999,8 @@ class Handler(BaseHTTPRequestHandler):
                     item=row(c,'SELECT * FROM outbox WHERE id=? AND business_id=?',(oid,bid))
                     if not item: raise LookupError('Message not found.')
                     act=x.get('action');cust=owned(c,bid,item['customer_id'])
+                    if self.HOSTED and act in ('prepare','manual','cloud'):
+                        return self.send(403,{'error':'Outbound messaging is disabled in this hosted release.'})
                     if item['kind']=='appointment' and act in ('prepare','manual','cloud'):
                         match=re.fullmatch(r'appt:([0-9]+):(.+)',item['occurrence'])
                         appt=row(c,'SELECT * FROM appointments WHERE business_id=? AND id=?',(bid,int(match.group(1)))) if match else None
