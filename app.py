@@ -145,3 +145,10 @@ def cron():
             c.commit()
             processed+=1
     return {'processed':processed,'created':created}
+
+@app.get('/preview-ping')
+def preview_ping():
+    # Lightweight visible-tab signal only; no database query, session, or scheduler.
+    if not trusted(): return error(403,'Invalid origin.')
+    if postgres_store.deployment_mode()!='demo': return error(404,'Not found.')
+    return Response(status=204)

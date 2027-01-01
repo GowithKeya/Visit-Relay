@@ -53,3 +53,24 @@ $('#content').addEventListener('click',wrap(async e=>{if(data?.demo){toast('Read
 b.disabled=true;try{if(a==='scan'){let r=await api('scan',{});toast(r.created+' new reminders queued.')}else if(a==='attendance'){await api('attendance',{id,day:selectedDay,status:b.dataset.status});toast('Attendance saved for '+selectedDay+'.')}else if(a==='points'){await api('visit',{id,points:Number(b.dataset.points)});toast('Loyalty updated.')}else if(a==='appt_status'){let ap=(data.appointments||[]).find(x=>x.id===id);if(!ap)throw Error('Appointment not found.');await api('appointments',{id:ap.id,customer_id:ap.customer_id,title:ap.title,starts_at:ap.starts_at,duration_min:ap.duration_min,notes:ap.notes,status:b.dataset.status});toast('Booking updated.')}else if(a==='appt_delete'){if(!confirm('Delete this booking and cancel its unsent reminders?'))return;await api('appointment/delete',{id});toast('Booking deleted.')}else if(a==='prompt'){await askBot(b.dataset.question);return}else if(['cancel','manual','cloud','reconcile_sent','reconcile_failed','reconcile_cancel'].includes(a)){if(a==='manual'&&!confirm('Confirm only if you already sent this exact message to the customer.'))return;if(a==='cloud'&&!confirm('Send this message using the configured WhatsApp API now?'))return;if(a==='reconcile_sent'&&!confirm('Mark sent only after confirming in WhatsApp Manager that the message was accepted/sent.'))return;if(a==='reconcile_failed'&&!confirm('Mark failed only after confirming in WhatsApp Manager that the message was NOT sent.'))return;if(a==='reconcile_cancel'&&!confirm('Cancel this unverified sending message after checking WhatsApp Manager?'))return;await api('outbox',{id,action:a,confirm:true});toast(a.endsWith('cancel')?'Message cancelled.':'Message status updated.')}await refresh()}finally{b.disabled=false}}));
 (async()=>{try{let m=await api('me');if(m.types){types=m.types;syncSignupTypes()}if(m.business){await refresh();openApp()}}catch(e){toast(e.message,true)}})();
 setInterval(async()=>{if(data&&!$('#customer-dialog').open&&!['customers','activity','sessions','chat','settings'].includes(tab)){try{await refresh()}catch(e){}}},45000);
+
+// Render synthetic preview: a lightweight signal only while this tab is visible.
+// No service worker, keepalive flag, external uptime monitor or background polling.
+(function previewVisibleSignal(){
+  let timer=null,closed=false;
+  function stop(){if(timer!==null){clearTimeout(timer);timer=null}}
+  function schedule(){
+    stop();
+    if(closed||document.visibilityState!=='visible')return;
+    timer=setTimeout(()=>{
+      timer=null;
+      if(closed||document.visibilityState!=='visible')return;
+      fetch('/preview-ping',{method:'GET',cache:'no-store',credentials:'omit'}).catch(()=>{});
+      schedule();
+    },5*60*1000);
+  }
+  document.addEventListener('visibilitychange',schedule);
+  window.addEventListener('pagehide',()=>{closed=true;stop()});
+  window.addEventListener('pageshow',()=>{closed=false;schedule()});
+  schedule();
+})();

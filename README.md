@@ -60,3 +60,6 @@ Create a fresh synthetic demo with `python -B demo/make_demo.py`. See [demo inst
 
 ## Managed PostgreSQL / Vercel staging
 The `hosted-readiness` branch also includes a tested PostgreSQL-backed Flask entrypoint (`app.py`), an explicit schema initializer, protected scheduled reminders, and isolated read-only hosted demo seed script. Follow [HOSTED-LAUNCH.md](HOSTED-LAUNCH.md) after choosing approved hosting and a database subscription. The SQLite localhost workflow above is unchanged. Hosted deployment, customer-facing public signup and live WhatsApp sending are not claimed ready; see the launch gates.
+
+## Optional free synthetic Render demo
+See [Render demo launch instructions](RENDER-DEMO.md). This deployment is read-only, isolated and temporary, not commercial production hosting.
