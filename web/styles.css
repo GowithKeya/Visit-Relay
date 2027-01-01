@@ -24,4 +24,20 @@
 #logout:hover,#logout:focus-visible{background:#2c5763;color:#fff;padding-left:10px;padding-right:10px;border-radius:8px} #logout:focus-visible{outline:3px solid #6ee7ce;outline-offset:2px}
 
 /* Exact approved V/R mark: preserve PNG, contrast tile for navy on dark sidebar. */
-.brand .brand-mark{width:48px;height:48px;min-width:48px;display:grid;place-items:center;background:#edf9f8;border-radius:12px;overflow:hidden}.brand-mark img{display:block;width:56px;height:56px;object-fit:contain;max-width:none;flex:none}.brand .lime{color:#51d9bf}.auth-aside .brand{color:#fff}.sidebar .brand{color:#fff}#logout:hover,#logout:focus-visible{background:#2c5763;color:#fff}#logout:focus-visible{outline-color:#6ee7ce}
+/* Approved V/R mark: use its transparent original; center optical artwork rather than clipping the image canvas. */
+.brand{display:inline-flex;align-items:center;gap:11px;width:max-content;max-width:100%;font-size:22px;font-weight:800;letter-spacing:-.65px;line-height:1.1;white-space:nowrap}
+.brand .brand-mark{--mark-width:54px;--mark-height:42px;--mark-image:58px;width:var(--mark-width);height:var(--mark-height);min-width:var(--mark-width);flex:0 0 var(--mark-width);position:relative;display:block;overflow:hidden;border-radius:10px;background:#f6fbfa;border:1px solid #d9eee9;box-shadow:0 4px 14px #0a182628}
+.brand-mark img{position:absolute;left:50%;top:50%;display:block;width:var(--mark-image);height:var(--mark-image);object-fit:contain;max-width:none;transform:translate(-50%,-52.5%)}
+.auth-aside .brand{gap:14px;font-size:27px;align-self:flex-start;margin-bottom:44px}
+.auth-aside .brand-mark{--mark-width:68px;--mark-height:52px;--mark-image:74px;border-radius:12px}
+.sidebar .brand{padding-left:0; margin-left:0}
+@media(max-width:790px){
+ .auth-aside .brand{font-size:23px;margin-bottom:10px;gap:10px}
+ .auth-aside .brand-mark{--mark-width:56px;--mark-height:44px;--mark-image:60px}
+ .sidebar .brand{font-size:20px;gap:7px}
+ .sidebar .brand-mark{--mark-width:47px;--mark-height:38px;--mark-image:51px;border-radius:9px}
+}
+@media(max-width:360px){
+ .sidebar .brand{font-size:18px;gap:6px}
+ .sidebar .brand-mark{--mark-width:43px;--mark-height:36px;--mark-image:47px}
+}.brand .lime{color:#51d9bf}.auth-aside .brand{color:#fff}.sidebar .brand{color:#fff}#logout:hover,#logout:focus-visible{background:#2c5763;color:#fff}#logout:focus-visible{outline-color:#6ee7ce}
