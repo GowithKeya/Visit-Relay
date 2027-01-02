@@ -75,7 +75,8 @@ def snapshot(source: Path, destination: Path, *, restore: bool = False, timeout:
                 copy.execute("DELETE FROM sessions")
                 copy.commit()
                 _verify(copy)
-        with temporary.open("rb") as f:
+        # Windows requires a writable handle for fsync; only the temporary snapshot is opened.
+        with temporary.open("r+b") as f:
             os.fsync(f.fileno())
         # Hard link publishes the complete snapshot atomically, and fails if a
         # concurrent process created the destination. No rename/replace fallback.
