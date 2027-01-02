@@ -370,6 +370,11 @@ CREATE TABLE IF NOT EXISTS consent_events(
  created TEXT NOT NULL,
  FOREIGN KEY(customer_id,business_id) REFERENCES customers(id,business_id) ON DELETE CASCADE);
 CREATE INDEX IF NOT EXISTS consent_events_customer ON consent_events(business_id,customer_id,id);
+-- Match the hosted database's query indexes for the local SQLite edition.
+CREATE INDEX IF NOT EXISTS customer_business_name ON customers(business_id,name COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS attendance_business_day ON attendance(business_id,day);
+CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+CREATE INDEX IF NOT EXISTS chats_business_id ON chats(business_id,id DESC);
 """)
         _migrate_businesses_kind(c)
         cols = {r[1] for r in c.execute('PRAGMA table_info(sessions)')}
@@ -831,7 +836,7 @@ class Handler(BaseHTTPRequestHandler):
                             save_logo(c,bid,logo_raw)
                         b=row(c,'SELECT * FROM businesses WHERE id=?',(bid,))
                     else:
-                        ip=self.client_address[0];acct_key=(ip,email);tc=time.time()
+                        ip=self.client_address[0];acct_key=email;tc=time.time()
                         if self.HOSTED:
                             if not self.reserve_rate(c,[('login-email',email,MAX_LOGIN_PER_ACCOUNT),('login-ip',ip,MAX_LOGIN_PER_IP)]):
                                 return self.send(429,{'error':'Too many attempts. Try in five minutes.'})

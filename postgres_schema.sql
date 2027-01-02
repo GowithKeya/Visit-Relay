@@ -54,6 +54,7 @@ CREATE INDEX IF NOT EXISTS consent_events_customer ON consent_events(business_id
 CREATE INDEX IF NOT EXISTS customer_business_name ON customers(business_id,lower(name));
 CREATE INDEX IF NOT EXISTS attendance_business_day ON attendance(business_id,day);
 CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
+CREATE INDEX IF NOT EXISTS chats_business_id ON chats(business_id,id DESC);
 CREATE TABLE IF NOT EXISTS rate_attempts(
  key TEXT NOT NULL, attempted DOUBLE PRECISION NOT NULL
 );

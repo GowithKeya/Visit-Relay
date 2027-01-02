@@ -1,5 +1,5 @@
 """Optional browser smoke test. Requires Playwright; uses test database only."""
-import os, sys, subprocess, tempfile
+import os, shutil, sys, subprocess, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -14,7 +14,9 @@ with tempfile.TemporaryDirectory(prefix='localengage-browser-') as td:
         url=ready.split(' ',2)[2]
         with sync_playwright() as p:
             try: browser=p.chromium.launch()
-            except Exception: browser=p.chromium.launch(channel='msedge')
+            except Exception:
+                executable=shutil.which('chromium') or shutil.which('google-chrome')
+                browser=p.chromium.launch(executable_path=executable) if executable else p.chromium.launch(channel='msedge')
             page=browser.new_page(viewport={'width':1440,'height':900})
             errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
             page.goto(url)
@@ -76,6 +78,34 @@ with tempfile.TemporaryDirectory(prefix='localengage-browser-') as td:
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),'Mobile salon settings overflow'
             page.get_by_role('button',name='Appointments').click()
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),'Mobile salon appointments overflow'
+            # Exercise the actual browser request wrapper, not a mock replacement.
+            # Simulate a stalled HTTP call with a short test-only timeout.
+            bounded=page.evaluate('''async () => {
+                const nativeFetch=window.fetch, nativeTimer=window.setTimeout;
+                let calls=0, aborted=0, error='';
+                window.setTimeout=(fn,ms,...args)=>nativeTimer(fn,ms===API_TIMEOUT_MS?15:ms,...args);
+                window.fetch=(url,opt)=>{
+                    calls++;
+                    return new Promise((resolve,reject)=>opt.signal.addEventListener('abort',()=>{
+                        aborted++;
+                        reject(new DOMException('Aborted','AbortError'));
+                    },{once:true}));
+                };
+                try { await api('scan',{}); }
+                catch (e) { error=e.message; }
+                finally { window.fetch=nativeFetch; window.setTimeout=nativeTimer; }
+                return {calls,aborted,error};
+            }''')
+            assert bounded['calls']==1 and bounded['aborted']==1, bounded
+            assert 'Refresh and check the result before trying again' in bounded['error'], bounded
+            invalid=page.evaluate('''async () => {
+                const nativeFetch=window.fetch;
+                window.fetch=async()=>new Response('<html>unavailable</html>',{status:503});
+                try { await api('dashboard'); return ''; }
+                catch (e) { return e.message; }
+                finally { window.fetch=nativeFetch; }
+            }''')
+            assert 'Unexpected server response' in invalid, invalid
             assert not errors,errors
             browser.close()
         print('Browser end-to-end: signup (9 types), gym, salon appointments, logo upload/remove, escaped HTML, chatbot and mobile overflow checks passed.')

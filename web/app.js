@@ -9,7 +9,36 @@ const LOGO_MAX=256*1024;
 const LOGO_TYPES=['image/png','image/jpeg','image/webp'];
 let csrf='', data=null, tab='overview', signup=false, search='', selectedDay='', types=[], signupLogo='', clinicChat=[];
 function toast(m,error=false){const e=$('#toast');e.textContent=m;e.className='toast show'+(error?' error':'');clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.className='toast',4500)}
-async function api(path,body){const opt=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(body)};const r=await fetch('/api/'+path,opt);const o=await r.json();if(!r.ok)throw Error(o.error||'Request failed.');if('csrf' in o)csrf=o.csrf||'';return o}
+const API_TIMEOUT_MS=60000;
+async function api(path,body) {
+    const mutating=body!==undefined;
+    const controller=new AbortController();
+    const opt=mutating?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(body)}:{};
+    opt.signal=controller.signal;
+    const timer=setTimeout(()=>controller.abort(),API_TIMEOUT_MS);
+    const uncertain='The server may have completed the request. Refresh and check the result before trying again.';
+    try {
+        let r;
+        try { r=await fetch('/api/'+path,opt); }
+        catch(e) {
+            if(controller.signal.aborted) throw Error('Request timed out. '+(mutating?uncertain:'Refresh when the connection is available.'));
+            throw Error('Could not reach the server. '+(mutating?uncertain:'Check your connection and refresh.'));
+        }
+        let o;
+        try { o=await r.json(); }
+        catch(e) {
+            if(controller.signal.aborted) throw Error('Request timed out. '+(mutating?uncertain:'Refresh when the connection is available.'));
+            throw Error('Unexpected server response. '+(mutating?uncertain:'Please refresh and try again.'));
+        }
+        if(!o||typeof o!=='object'||Array.isArray(o)) throw Error('Unexpected server response. '+(mutating?uncertain:'Please refresh and try again.'));
+        if(!r.ok) {
+            const message=typeof o.error==='string'&&o.error?o.error:'Request failed.';
+            throw Error(message+(mutating&&r.status>=500?' '+uncertain:''));
+        }
+        if('csrf' in o) csrf=o.csrf||'';
+        return o;
+    } finally { clearTimeout(timer); }
+}
 const wrap=fn=>async e=>{try{await fn(e)}catch(err){toast(err.message,true)}};
 const badge=(v,cls=v)=>'<span class="badge '+esc(cls)+'">'+esc(v)+'</span>';
 function empty(head,text){return '<div class="empty"><b>'+esc(head)+'</b>'+esc(text)+'</div>'}

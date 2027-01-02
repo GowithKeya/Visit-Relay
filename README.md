@@ -60,3 +60,22 @@ Create a fresh synthetic demo with `python -B demo/make_demo.py`. See [demo inst
 
 ## Managed PostgreSQL / Vercel staging
 The `hosted-readiness` branch also includes a tested PostgreSQL-backed Flask entrypoint (`app.py`), an explicit schema initializer, protected scheduled reminders, and isolated read-only hosted demo seed script. Follow [HOSTED-LAUNCH.md](HOSTED-LAUNCH.md) after choosing approved hosting and a database subscription. The SQLite localhost workflow above is unchanged. Hosted deployment, customer-facing public signup and live WhatsApp sending are not claimed ready; see the launch gates.
+
+
+
+## Local backup and recovery drill
+
+A customer database contains personal information, password hashes and session metadata. Store snapshots only in a private encrypted directory (not the repository, a public link or a shared cloud folder). On Windows, restrict the directory's ACL to your account. The standalone `sqlite_backup.py` utility requires explicit source and destination paths and uses SQLite's online backup API so committed WAL content is included. It checks database integrity and foreign keys before publishing the output. It refuses to overwrite any file.
+
+From PowerShell, using your actual local DB location and a pre-created private directory:
+
+```powershell
+$source = "$env:LOCALAPPDATA/LocalEngage/engage.sqlite3"
+$backup = "D:/PrivateVisitRelayBackups/visitrelay-2027-01-02.sqlite3"
+python -B sqlite_backup.py backup $source $backup
+python -B sqlite_backup.py restore $backup "D:/PrivateVisitRelayBackups/restore-drill.sqlite3"
+```
+
+Choose a unique path each day. Use the operating system's scheduled task mechanism to run the backup command daily under your own account, with a timestamped filename, and monitor nonzero exit codes; no job is provisioned by this repository. Backup/restore requires a filesystem supporting hard links (e.g. NTFS), so incomplete snapshots are never published or overwritten. A restored copy removes login sessions to require reauthentication. Keep the existing database intact; never swap files while the server is running. To check a restored copy, stop or isolate the original and start a separate localhost instance pointing `LOCALENGAGE_DB` to the restored file, set `WHATSAPP_ENABLE=0`, and pass `--no-scheduler`. Review historical records and reminder states (including all pending/in-flight sends) before enabling any reminders on restored production data. Keep at least one verified recovery copy separate from the device. Hosted PostgreSQL requires the managed-provider process in [HOSTED-LAUNCH.md](HOSTED-LAUNCH.md), not this SQLite utility.
+
+Reliability regression checks: `python -B test_quality.py` tests a live WAL snapshot, integrity checks, restore-session revocation, invalid-source and overwrite refusal, and SQLite query plans for customers, attendance, session expiry and chat history using the added indexes. `node --test test_api_client.mjs` exercises the request helper's timeout and failure handling; `python -B test_browser.py` additionally tests that behavior in a browser without duplicate mutation retries.
